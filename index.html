@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#274E43">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Registro por Voz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF1EE;
+    --surface:#FFFFFF;
+    --surface-alt:#F5F7F4;
+    --ink:#1B2B27;
+    --ink-soft:#5B6C66;
+    --teal:#3F6E5F;
+    --teal-deep:#274E43;
+    --amber:#D9A44E;
+    --brick:#B5533C;
+    --border:#D8DED9;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.5;
+    min-height:100%;
+    overscroll-behavior-y:none;
+  }
+  .app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    background:var(--bg);
+    box-shadow:0 0 40px rgba(0,0,0,0.06);
+  }
+  .app-bar{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:var(--teal-deep);
+    color:#fff;
+    padding:calc(env(safe-area-inset-top, 0px) + 14px) 18px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .app-bar-brand{display:flex;align-items:center;gap:10px;min-width:0;}
+  .app-bar-logo{width:42px;height:42px;border-radius:11px;box-shadow:0 2px 8px rgba(0,0,0,.18);flex-shrink:0;}
+  .app-bar h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:1.25rem;
+    margin:0;
+    color:#fff;
+    letter-spacing:-0.01em;
+  }
+  .app-bar .app-bar-sub{
+    font-size:0.72rem;
+    color:#CFE0D8;
+    margin-top:2px;
+  }
+  .screen{
+    display:none;
+    flex:1;
+    padding:18px 16px calc(90px + env(safe-area-inset-bottom, 0px));
+  }
+  .screen.active{display:block;}
+  .bottom-nav{
+    position:fixed;
+    left:50%;
+    transform:translateX(-50%);
+    bottom:0;
+    width:100%;
+    max-width:480px;
+    background:var(--surface);
+    border-top:1px solid var(--border);
+    display:flex;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index:20;
+  }
+  .nav-btn{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    background:none;
+    border:none;
+    padding:6px 4px;
+    border-radius:10px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:0.68rem;
+    font-weight:500;
+    cursor:pointer;
+  }
+  .nav-btn .nav-icon{font-size:1.25rem;line-height:1;}
+  .nav-btn.active{color:var(--teal-deep);}
+  .nav-btn.active .nav-icon{transform:scale(1.05);}
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px 16px;
+    margin-bottom:16px;
+  }
+  .card h2{
+    font-family:'Fraunces', serif;
+    font-size:1.15rem;
+    font-weight:600;
+    margin:0 0 14px;
+    color:var(--teal-deep);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.7rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin-bottom:4px;
+    display:block;
+  }
+  .capture-tabs{display:flex;gap:8px;margin-bottom:16px;}
+  .tab-btn{
+    flex:1;
+    padding:10px 14px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:var(--surface-alt);
+    color:var(--ink-soft);
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:0.9rem;
+    font-weight:500;
+    cursor:pointer;
+    transition:all .15s;
+  }
+  .tab-btn.active{
+    background:var(--teal-deep);
+    color:#fff;
+    border-color:var(--teal-deep);
+  }
+  .pane{display:none;}
+  .pane.active{display:block;}
+  .mic-row{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    padding:18px 0 8px;
+  }
+  .mic-btn{
+    position:relative;
+    width:64px;height:64px;
+    border-radius:50%;
+    border:none;
+    background:var(--teal);
+    color:#fff;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+    transition:background .2s;
+  }
+  .mic-btn:hover{background:var(--teal-deep);}
+  .mic-btn.recording{background:var(--brick);}
+  .mic-btn.recording::before,
+  .mic-btn.recording::after{
+    content:'';
+    position:absolute;
+    inset:-8px;
+    border-radius:50%;
+    border:2px solid var(--brick);
+    opacity:0;
+    animation:pulse 1.8s ease-out infinite;
+  }
+  .mic-btn.recording::after{animation-delay:.6s;}
+  @keyframes pulse{
+    0%{opacity:.6;transform:scale(.9);}
+    100%{opacity:0;transform:scale(1.5);}
+  }
+  .mic-status{font-size:0.9rem;color:var(--ink-soft);}
+  .mic-status strong{color:var(--ink);font-weight:600;}
+  .file-drop{
+    border:1.5px dashed var(--border);
+    border-radius:8px;
+    padding:22px;
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:0.9rem;
+    cursor:pointer;
+    background:var(--surface-alt);
+  }
+  .file-drop:hover{border-color:var(--teal);}
+  .file-note{
+    font-size:0.8rem;
+    color:var(--ink-soft);
+    margin-top:10px;
+    background:var(--surface-alt);
+    border-left:3px solid var(--amber);
+    padding:10px 12px;
+    border-radius:0 6px 6px 0;
+  }
+  audio{width:100%;margin-top:12px;}
+  label{
+    display:block;
+    font-size:0.8rem;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin:16px 0 6px;
+  }
+  textarea, input[type=text], input[type=datetime-local]{
+    width:100%;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:0.92rem;
+    padding:10px 12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:var(--surface-alt);
+    color:var(--ink);
+    resize:vertical;
+  }
+  textarea:focus, input:focus{outline:2px solid var(--teal);outline-offset:1px;}
+  #transcript{min-height:90px;}
+  .btn{
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600;
+    font-size:0.88rem;
+    padding:10px 18px;
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
+    transition:opacity .15s;
+  }
+  .btn:hover{opacity:.9;}
+  .btn-primary{background:var(--teal-deep);color:#fff;}
+  .btn-amber{background:var(--amber);color:var(--teal-deep);}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--border);}
+  .btn-danger{background:transparent;color:var(--brick);border:1px solid var(--brick);}
+  .btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;}
+  @media(max-width:560px){.field-grid{grid-template-columns:1fr;}}
+  #previewCard{display:none;}
+  .table-shell{border:1px solid var(--border);border-radius:14px;overflow:auto;background:#fff;box-shadow:0 8px 24px rgba(27,43,39,.06);}
+  table{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;font-size:0.84rem;}
+  th{
+    text-align:left;
+    position:sticky;top:0;z-index:2;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.66rem;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:#EAF3EF;
+    background:var(--teal-deep);
+    padding:11px 12px;
+    border-bottom:0;
+    white-space:nowrap;
+  }
+  th:first-child{border-radius:10px 0 0 0;}
+  th:last-child{border-radius:0 10px 0 0;}
+  td{
+    padding:12px;
+    border-bottom:1px solid #E9EEEB;
+    vertical-align:top;
+    background:#fff;
+  }
+  tbody tr:nth-child(even) td{background:#FAFCFB;}
+  tbody tr:hover td{background:#F1F6F3;}
+  tbody tr:last-child td{border-bottom:0;}
+  td.datetime{font-family:'IBM Plex Mono',monospace;font-size:0.76rem;color:var(--ink-soft);white-space:nowrap;font-weight:500;}
+  .fome-tag{
+    display:inline-block;
+    padding:4px 9px;
+    border-radius:999px;
+    font-size:0.72rem;
+    font-weight:600;
+    background:var(--surface-alt);
+    border:1px solid var(--border);
+    white-space:nowrap;
+  }
+  .table-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px;}
+  .summary-card{background:linear-gradient(145deg,#fff,#F5F8F6);border:1px solid var(--border);border-radius:12px;padding:11px 12px;}
+  .summary-label{font-family:'IBM Plex Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);}
+  .summary-value{display:block;margin-top:3px;font-size:1rem;font-weight:600;color:var(--teal-deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  @media(max-width:560px){.table-summary{grid-template-columns:1fr 1fr;}.summary-card:last-child{grid-column:1/-1;}}
+  .row-actions{display:flex;gap:6px;}
+  .icon-btn{
+    background:none;border:none;cursor:pointer;
+    color:var(--ink-soft);font-size:0.8rem;
+    padding:4px 6px;border-radius:4px;
+  }
+  .icon-btn:hover{background:var(--surface-alt);color:var(--brick);}
+  .table-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;}
+  .table-toolbar input{max-width:220px;}
+  .export-actions .btn{min-height:42px;}
+  .export-note{font-size:.72rem;color:var(--ink-soft);margin:-4px 0 14px;}
+  .empty-state{
+    text-align:center;
+    padding:36px 20px;
+    color:var(--ink-soft);
+    font-size:0.9rem;
+  }
+  .kw-field{margin-bottom:14px;}
+  .kw-field label{margin-top:0;}
+  .kw-hint{font-size:0.75rem;color:var(--ink-soft);margin-top:2px;}
+  .scale-row{display:flex;align-items:center;gap:8px;}
+  .scale-row .scale-num{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    width:20px;text-align:center;
+    color:var(--teal-deep);
+    flex-shrink:0;
+  }
+  .scale-row input{flex:1;}
+  select#p-fome1, select#p-fome2{
+    width:100%;font-family:'IBM Plex Sans',sans-serif;font-size:0.92rem;
+    padding:10px 12px;border:1px solid var(--border);border-radius:8px;
+    background:var(--surface-alt);color:var(--ink);
+  }
+  .p-fome-hint{font-size:0.78rem;color:var(--ink-soft);margin-top:6px;font-style:italic;}
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--teal-deep);color:#fff;
+    padding:10px 20px;border-radius:8px;
+    font-size:0.85rem;
+    opacity:0;pointer-events:none;
+    transition:opacity .25s, transform .25s;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-bar">
+    <div class="app-bar-brand">
+      <img class="app-bar-logo" src="icon-192.png" alt="Ícone do Registro por Voz">
+      <div>
+      <h1>Registro por Voz</h1>
+      <div class="app-bar-sub" id="appBarSub">Fale, extraia e salve na planilha</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen active" id="screen-registrar">
+
+  <div class="card">
+    <h2>Captura de áudio</h2>
+    <div class="capture-tabs">
+      <button class="tab-btn active" data-pane="live">Falar ao vivo</button>
+      <button class="tab-btn" data-pane="file">Carregar arquivo</button>
+    </div>
+
+    <div class="pane active" id="pane-live">
+      <div class="mic-row">
+        <button class="mic-btn" id="micBtn" title="Iniciar/parar gravação">🎙</button>
+        <div class="mic-status" id="micStatus">Toque no microfone para começar a falar.</div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-file">
+      <div class="file-drop" id="fileDrop">Toque para selecionar um arquivo de áudio</div>
+      <input type="file" id="fileInput" accept="audio/*" style="display:none;">
+      <audio id="audioPlayer" controls style="display:none;"></audio>
+      <div class="file-note">O navegador não transcreve arquivos de áudio automaticamente. Reproduza o arquivo e cole a transcrição abaixo, ou digite-a manualmente.</div>
+    </div>
+
+    <label for="transcript">Transcrição (edite se necessário)</label>
+    <textarea id="transcript" placeholder="A transcrição aparece aqui enquanto você fala, ou cole o texto de um áudio gravado…"></textarea>
+
+    <div class="btn-row">
+      <button class="btn btn-amber" id="extractBtn">Extrair dados →</button>
+      <button class="btn btn-ghost" id="clearTranscriptBtn">Limpar</button>
+    </div>
+  </div>
+
+  <div class="card" id="previewCard">
+    <h2>Confirmar registro</h2>
+    <div class="field-grid">
+      <div>
+        <label for="p-datetime">Data/hora</label>
+        <input type="datetime-local" id="p-datetime">
+      </div>
+      <div>
+        <label for="p-intervalo">Intervalo aplicado</label>
+        <input type="text" id="p-intervalo">
+      </div>
+      <div>
+        <label for="p-fome1">Sensação de fome — 1ª avaliação (antes)</label>
+        <select id="p-fome1"></select>
+        <div id="p-fome1-hint" class="p-fome-hint"></div>
+      </div>
+      <div>
+        <label for="p-fome2">Sensação de fome — 2ª avaliação (depois)</label>
+        <select id="p-fome2"></select>
+        <div id="p-fome2-hint" class="p-fome-hint"></div>
+      </div>
+    </div>
+    <label for="p-contexto">Contexto</label>
+    <textarea id="p-contexto" rows="2"></textarea>
+    <label for="p-resposta">Resposta</label>
+    <textarea id="p-resposta" rows="2"></textarea>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="saveRowBtn">Salvar na planilha</button>
+      <button class="btn btn-ghost" id="discardRowBtn">Descartar</button>
+    </div>
+  </div>
+
+  </div>
+
+  <div class="screen" id="screen-planilha">
+  <div class="card">
+    <div class="table-toolbar">
+      <h2 style="margin:0;">Planilha</h2>
+    </div>
+    <div id="tableSummary" class="table-summary"></div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <input type="text" id="searchInput" placeholder="Buscar…" style="flex:1;">
+    </div>
+    <div class="export-actions" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="exportExcelBtn" style="flex:1;min-width:150px;">Exportar Excel</button>
+      <button class="btn btn-ghost" id="exportBtn" style="flex:1;min-width:120px;">Exportar CSV (dados)</button>
+      <button class="btn btn-danger" id="clearAllBtn" style="flex:1;min-width:120px;">Limpar tudo</button>
+    </div>
+    <div id="tableWrap"></div>
+  </div>
+  </div>
+
+  <div class="screen" id="screen-config">
+  <div class="card" id="settingsPanel">
+    <h2>Palavras-chave por coluna</h2>
+    <p class="kw-hint" style="margin-bottom:14px;">Edite os termos usados para preencher cada coluna automaticamente a partir da transcrição. Separe por vírgula.</p>
+    <div class="kw-field">
+      <label>Escala de sensação de fome (0 a 5)</label>
+      <div id="scaleInputs" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <div class="kw-hint">O app detecta o número dito (ex: "nível 3 de fome", "fome 4") ou o rótulo (ex: "fome extrema") e seleciona o nível correspondente.</div>
+    </div>
+    <div class="kw-field">
+      <label>Intervalo aplicado</label>
+      <textarea id="kw-intervalo" rows="2"></textarea>
+      <div class="kw-hint">Números seguidos de "minutos/min/horas" são detectados automaticamente, além destas palavras.</div>
+    </div>
+    <div class="kw-field">
+      <label>Contexto</label>
+      <textarea id="kw-contexto" rows="2"></textarea>
+    </div>
+    <div class="kw-field">
+      <label>Resposta</label>
+      <textarea id="kw-resposta" rows="2"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="saveKwBtn">Salvar configurações</button>
+      <button class="btn btn-ghost" id="resetKwBtn">Restaurar padrão</button>
+    </div>
+  </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" data-screen="registrar"><span class="nav-icon">🎙</span>Registrar</button>
+    <button class="nav-btn" data-screen="planilha"><span class="nav-icon">📋</span>Planilha</button>
+    <button class="nav-btn" data-screen="config"><span class="nav-icon">⚙</span>Config</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCREEN_SUBTITLES = {
+  registrar: 'Fale, extraia e salve na planilha',
+  planilha: 'Seus registros salvos',
+  config: 'Palavras-chave e escala de fome'
+};
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('screen-' + btn.dataset.screen).classList.add('active');
+    document.getElementById('appBarSub').textContent = SCREEN_SUBTITLES[btn.dataset.screen];
+    window.scrollTo(0,0);
+  });
+});
+</script>
+
+<script>
+// Compatibilidade: window.storage só existe dentro do Claude. Fora daqui (PWA instalado, APK,
+// site hospedado), usamos localStorage do navegador com a mesma assinatura de API.
+if(!window.storage){
+  window.storage = {
+    async get(key){
+      const raw = localStorage.getItem(key);
+      if(raw === null) throw new Error('key not found');
+      return { key, value: raw, shared: false };
+    },
+    async set(key, value){
+      localStorage.setItem(key, value);
+      return { key, value, shared: false };
+    },
+    async delete(key){
+      localStorage.removeItem(key);
+      return { key, deleted: true, shared: false };
+    },
+    async list(prefix){
+      const keys = Object.keys(localStorage).filter(k => !prefix || k.startsWith(prefix));
+      return { keys, prefix, shared: false };
+    }
+  };
+}
+</script>
+<script>
+const DEFAULT_KW = {
+  intervalo: "intervalo de, aplicado após, esperou, aguardou",
+  contexto: "antes de, durante, depois de, na hora de, enquanto, no momento em que, em casa, na escola, na sessão",
+  resposta: "comeu, não comeu, recusou, aceitou, chorou, ficou calmo, se acalmou, pediu mais, satisfeito, insatisfeito, tolerou, não tolerou"
+};
+
+const DEFAULT_SCALE = [
+  "Nenhuma fome",
+  "Fome leve",
+  "Fome moderada",
+  "Fome considerável",
+  "Fome intensa",
+  "Fome extrema"
+];
+
+let kwConfig = structuredClone(DEFAULT_KW);
+let fomeScale = [...DEFAULT_SCALE];
+let entries = [];
+let recognizing = false;
+let recognition = null;
+
+const $ = (id) => document.getElementById(id);
+const toastEl = $('toast');
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(()=>toastEl.classList.remove('show'), 2200);
+}
+
+// ---------- storage ----------
+async function loadConfig(){
+  try{
+    const r = await window.storage.get('kw-config', false);
+    if(r && r.value) kwConfig = JSON.parse(r.value);
+  }catch(e){ /* not set yet, use default */ }
+  try{
+    const r2 = await window.storage.get('fome-scale', false);
+    if(r2 && r2.value) fomeScale = JSON.parse(r2.value);
+  }catch(e){ /* not set yet, use default */ }
+  fillKwInputs();
+  renderScaleInputs();
+  populateFomeSelect();
+}
+async function saveConfig(){
+  kwConfig = {
+    intervalo: $('kw-intervalo').value,
+    contexto: $('kw-contexto').value,
+    resposta: $('kw-resposta').value
+  };
+  fomeScale = Array.from(document.querySelectorAll('.scale-label-input')).map(i => i.value.trim() || '—');
+  try{
+    await window.storage.set('kw-config', JSON.stringify(kwConfig), false);
+    await window.storage.set('fome-scale', JSON.stringify(fomeScale), false);
+    populateFomeSelect();
+    toast('Configurações salvas.');
+  }catch(e){ toast('Erro ao salvar configurações.'); }
+}
+function fillKwInputs(){
+  $('kw-intervalo').value = kwConfig.intervalo;
+  $('kw-contexto').value = kwConfig.contexto;
+  $('kw-resposta').value = kwConfig.resposta;
+}
+function renderScaleInputs(){
+  const wrap = $('scaleInputs');
+  wrap.innerHTML = fomeScale.map((label, i) => `
+    <div class="scale-row">
+      <span class="scale-num">${i}</span>
+      <input type="text" class="scale-label-input" value="${label.replace(/"/g,'&quot;')}">
+    </div>
+  `).join('');
+}
+function populateFomeSelect(){
+  const options = '<option value="">Selecione…</option>' +
+    fomeScale.map((label, i) => `<option value="${i}">${i} — ${label}</option>`).join('');
+  $('p-fome1').innerHTML = options;
+  $('p-fome2').innerHTML = options;
+}
+
+async function loadEntries(){
+  try{
+    const r = await window.storage.get('entries', false);
+    if(r && r.value) entries = JSON.parse(r.value);
+  }catch(e){ entries = []; }
+  renderTable();
+}
+async function saveEntries(){
+  try{
+    await window.storage.set('entries', JSON.stringify(entries), false);
+  }catch(e){ toast('Erro ao salvar na planilha.'); }
+}
+
+// ---------- settings panel ----------
+$('saveKwBtn').addEventListener('click', saveConfig);
+$('resetKwBtn').addEventListener('click', ()=>{
+  kwConfig = structuredClone(DEFAULT_KW);
+  fomeScale = [...DEFAULT_SCALE];
+  fillKwInputs();
+  renderScaleInputs();
+  saveConfig();
+});
+
+// ---------- tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    $('pane-' + btn.dataset.pane).classList.add('active');
+  });
+});
+
+// ---------- manter tela ativa durante a fala ----------
+let wakeLock = null;
+async function requestWakeLock(){
+  if(!('wakeLock' in navigator)) return false;
+  try{
+    if(wakeLock && !wakeLock.released) return true;
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+    return true;
+  }catch(e){ return false; }
+}
+async function releaseWakeLock(){
+  if(!wakeLock) return;
+  try{ await wakeLock.release(); }catch(e){}
+  wakeLock = null;
+}
+document.addEventListener('visibilitychange', async () => {
+  if(document.visibilityState === 'visible' && recognizing){
+    await requestWakeLock();
+  }
+});
+
+// ---------- speech recognition ----------
+// Reconhecimento em sessões curtas (continuous=false) para evitar a acumulação
+// de hipóteses parciais/cumulativas do Android/Chrome.
+function fixMojibake(str){
+  if(!/Ã[\u0080-\u00BF]/.test(str)) return str;
+  try{
+    const bytes = new Uint8Array([...str].map(ch => ch.charCodeAt(0) & 0xFF));
+    return new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+  }catch(e){ return str; }
+}
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(SpeechRecognition){
+  recognition = new SpeechRecognition();
+  recognition.lang = 'pt-BR';
+  // IMPORTANTE: uma sessão por vez. O Android/Chrome pode devolver resultados
+  // parciais cumulativos quando continuous=true, causando textos como
+  // "primeira primeira sensação primeira sensação de fome...".
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  let committedText = '';
+  let sessionFinal = '';
+  let sessionInterim = '';
+  let lastResultIndex = 0;
+  let restartTimer = null;
+  let starting = false;
+
+  function cleanSpeechText(str){
+    return fixMojibake(String(str || ''))
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function appendText(base, addition){
+    base = cleanSpeechText(base);
+    addition = cleanSpeechText(addition);
+    if(!addition) return base;
+    if(!base) return addition;
+    if(base === addition) return base;
+
+    // Protege contra reenvio do mesmo texto ou de uma hipótese que já contém
+    // o texto anterior.
+    const a = base.toLocaleLowerCase('pt-BR');
+    const b = addition.toLocaleLowerCase('pt-BR');
+    if(b.startsWith(a)) return addition;
+    if(a.startsWith(b)) return base;
+    if(a.endsWith(b)) return base;
+    if(b.endsWith(a)) return addition;
+
+    return cleanSpeechText(base + ' ' + addition);
+  }
+
+  function renderSpeechText(interim=''){
+    const finalPart = cleanSpeechText(committedText + (sessionFinal ? ' ' + sessionFinal : ''));
+    $('transcript').value = cleanSpeechText(finalPart + (interim ? ' ' + interim : ''));
+  }
+
+  function scheduleRestart(){
+    if(!recognizing || restartTimer) return;
+    restartTimer = setTimeout(() => {
+      restartTimer = null;
+      if(!recognizing || starting) return;
+      try{
+        starting = true;
+        lastResultIndex = 0;
+        sessionFinal = '';
+        sessionInterim = '';
+        recognition.start();
+      }catch(e){}
+      finally{ starting = false; }
+    }, 120);
+  }
+
+  recognition.onstart = () => {
+    starting = false;
+    lastResultIndex = 0;
+    sessionFinal = '';
+    sessionInterim = '';
+    $('micStatus').innerHTML = '<strong>Ouvindo…</strong> continue falando ou toque novamente para parar.';
+  };
+
+  recognition.onresult = (event) => {
+    // O SpeechRecognition pode emitir vários eventos onresult para a mesma
+    // sessão, e em muitos navegadores event.resultIndex volta a 0 a cada
+    // atualização. Portanto, NÃO usamos lastResultIndex para decidir o que
+    // processar. Pegamos apenas o resultado mais recente deste evento.
+    const startIndex = Number.isInteger(event.resultIndex) ? event.resultIndex : 0;
+    let newestInterim = '';
+
+    for(let i = startIndex; i < event.results.length; i++){
+      const result = event.results[i];
+      const text = cleanSpeechText(result?.[0]?.transcript || '');
+      if(!text) continue;
+
+      if(result.isFinal){
+        // Resultado final: consolida somente uma vez nesta sessão.
+        sessionFinal = appendText(sessionFinal, text);
+        newestInterim = '';
+      } else {
+        // Resultado parcial: apenas substitui o parcial anterior.
+        newestInterim = text;
+      }
+    }
+
+    sessionInterim = newestInterim;
+    renderSpeechText(sessionInterim);
+  };
+
+  recognition.onerror = (e) => {
+    if(e.error === 'no-speech' || e.error === 'aborted') return;
+    const messages = {
+      'not-allowed': 'Permissão do microfone negada. Autorize o microfone para este site/app.',
+      'service-not-allowed': 'O serviço de reconhecimento de voz não está disponível neste navegador.',
+      'network': 'Não foi possível acessar o serviço de reconhecimento de voz. Verifique a internet.',
+      'audio-capture': 'O microfone não foi encontrado ou está sendo usado por outro aplicativo.',
+      'language-not-supported': 'O reconhecimento em português do Brasil não está disponível neste navegador.'
+    };
+    toast(messages[e.error] || ('Erro no reconhecimento de voz: ' + e.error));
+    $('micStatus').textContent = messages[e.error] || ('Falha no reconhecimento: ' + e.error);
+    recognizing = false;
+    stopRecording();
+  };
+
+  recognition.onend = () => {
+    // A sessão terminou: somente agora o trecho FINAL é incorporado ao texto
+    // consolidado. O último interim é descartado para não duplicar hipóteses.
+    if(sessionFinal){
+      committedText = appendText(committedText, sessionFinal);
+    }
+    sessionFinal = '';
+    sessionInterim = '';
+    lastResultIndex = 0;
+    renderSpeechText('');
+
+    if(recognizing){
+      requestWakeLock();
+      scheduleRestart();
+    } else {
+      $('micStatus').textContent = 'Gravação parada. Revise o texto abaixo.';
+    }
+  };
+
+  $('micBtn').addEventListener('click', () => {
+    if(!recognizing){
+      committedText = cleanSpeechText($('transcript').value);
+      sessionFinal = '';
+      sessionInterim = '';
+      lastResultIndex = 0;
+      startRecording();
+    } else {
+      stopRecording();
+    }
+  });
+} else {
+  $('micBtn').disabled = true;
+  $('micStatus').textContent = 'Reconhecimento de voz não é suportado neste navegador. Tente o Chrome.';
+}
+
+async function startRecording(){
+  if(!recognition) return;
+  recognizing = true;
+  await requestWakeLock();
+  try{
+    recognition.start();
+  }catch(e){
+    // Se o motor ainda estiver encerrando a sessão anterior, o onend fará o
+    // próximo start automaticamente.
+  }
+  $('micBtn').classList.add('recording');
+  $('micStatus').innerHTML = '<strong>Ouvindo…</strong> continue falando ou toque novamente para parar.';
+}
+
+async function stopRecording(){
+  recognizing = false;
+  await releaseWakeLock();
+  if(typeof restartTimer !== 'undefined' && restartTimer){
+    clearTimeout(restartTimer);
+    restartTimer = null;
+  }
+  try{ recognition.stop(); }catch(e){}
+  $('micBtn').classList.remove('recording');
+  $('micStatus').textContent = 'Gravação parada. Revise o texto abaixo.';
+}
+
+// ---------- file upload ----------
+$('fileDrop').addEventListener('click', ()=> $('fileInput').click());
+$('fileInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const url = URL.createObjectURL(file);
+  const player = $('audioPlayer');
+  player.src = url;
+  player.style.display = 'block';
+  $('fileDrop').textContent = file.name;
+  toast('Áudio carregado. Reproduza e cole a transcrição abaixo.');
+});
+
+$('clearTranscriptBtn').addEventListener('click', ()=>{ $('transcript').value=''; });
+
+// ---------- extraction ----------
+function splitSentences(text){
+  return text.split(/(?<=[.!?;,])\s+|\n+/).map(s=>s.trim()).filter(Boolean);
+}
+const norm = s => (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+function findByKeywords(sentences, kwString, exclude){
+  const kws = kwString.split(',').map(k=>k.trim().toLowerCase()).filter(Boolean);
+  if(!kws.length) return '';
+  // 1ª passada: evita reaproveitar frase já usada por outro campo
+  for(const s of sentences){
+    if(exclude && exclude.has(s)) continue;
+    const ns = norm(s);
+    for(const k of kws){
+      if(ns.includes(norm(k))) return s;
+    }
+  }
+  // 2ª passada (plano B): se nada sobrou, permite reaproveitar a frase em vez de ficar vazio
+  for(const s of sentences){
+    const ns = norm(s);
+    for(const k of kws){
+      if(ns.includes(norm(k))) return s;
+    }
+  }
+  return '';
+}
+
+// Busca por radical de palavra (ex: "fom" pega "fome", "fominha", "fome-zinha"),
+// usada como reforço quando nenhuma frase exata da lista de palavras-chave aparece.
+function findByStem(sentences, stem, exclude){
+  const s2 = norm(stem);
+  for(const s of sentences){
+    if(exclude && exclude.has(s)) continue;
+    const ns = norm(s);
+    const re = new RegExp('\\b' + s2 + '\\w*\\b');
+    if(re.test(ns)) return s;
+  }
+  return '';
+}
+const MOMENT_MARKERS = {
+  antes: ['antes do intervalo', 'antes da espera', 'avaliacao inicial', '1a avaliacao', 'primeira avaliacao',
+    'no inicio', 'antes de aplicar', 'primeira sensacao', 'primeiro nivel', 'sensacao inicial', 'primeira'],
+  depois: ['depois do intervalo', 'apos o intervalo', 'avaliacao final', '2a avaliacao', 'segunda avaliacao',
+    'ao final', 'depois de aplicar', 'apos aplicar', 'segunda sensacao', 'nova sensacao', 'novo nivel',
+    'sensacao final', 'segunda', 'nova']
+};
+
+// Varre o TEXTO CORRIDO inteiro (sem depender de vírgula/ponto) e encontra cada menção de nível
+// de fome, na ordem em que aparecem. Usa 'g' para não parar na primeira ocorrência.
+function findFomeMentions(fullText){
+  const nf = norm(fullText);
+  const mentions = [];
+  const re = /fom\w*[^0-9]{0,25}?([0-5])(?!\d)/g;
+  let m;
+  while((m = re.exec(nf)) !== null){
+    const idx = m.index;
+    const windowStart = Math.max(0, idx - 30);
+    const window = nf.slice(windowStart, idx + m[0].length);
+    let moment = null;
+    if(MOMENT_MARKERS.antes.some(k => window.includes(k))) moment = 'antes';
+    else if(MOMENT_MARKERS.depois.some(k => window.includes(k))) moment = 'depois';
+    mentions.push({ level: m[1], index: idx, moment, sentence: fullText.slice(idx, idx + m[0].length) });
+  }
+  return mentions;
+}
+
+// Decide qual menção é "antes" e qual é "depois": prioriza marcadores explícitos ditos na fala;
+// só usa a ordem de aparição no texto quando nenhum marcador foi encontrado.
+function assignFomeMoments(mentions){
+  const marcadaAntes = mentions.find(m => m.moment === 'antes');
+  const marcadaDepois = mentions.find(m => m.moment === 'depois');
+  const empty = { level: '', sentence: '' };
+
+  if(marcadaAntes && marcadaDepois) return { fome1: marcadaAntes, fome2: marcadaDepois };
+  if(marcadaAntes && !marcadaDepois){
+    const resto = mentions.find(m => m !== marcadaAntes);
+    return { fome1: marcadaAntes, fome2: resto || empty };
+  }
+  if(!marcadaAntes && marcadaDepois){
+    const resto = mentions.find(m => m !== marcadaDepois);
+    return { fome1: resto || empty, fome2: marcadaDepois };
+  }
+  return { fome1: mentions[0] || empty, fome2: mentions[1] || empty };
+}
+
+const NUM_UNIT = {zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,
+  onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19};
+const NUM_TEN = {vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60};
+const NUM_WORDS_RE = Object.keys(NUM_UNIT).concat(Object.keys(NUM_TEN)).join('|');
+
+// Reconhece "quinze minutos", "vinte e cinco minutos", "meia hora" etc. (número por extenso, não só dígito).
+function findIntervalWordMatch(normText){
+  let m = normText.match(/\bmeia\s+hora\b/);
+  if(m) return m[0];
+  const re = new RegExp('\\b(?:' + NUM_WORDS_RE + ')(?:\\s+e\\s+(?:' + Object.keys(NUM_UNIT).join('|') + '))?\\s+(?:minutos?|min|horas?|h)\\b');
+  m = normText.match(re);
+  return m ? m[0] : null;
+}
+
+// Se o sujeito disser o nome do campo em voz alta (com ou sem dois-pontos: "contexto reunião com
+// amigos" ou "contexto: reunião com amigos"), captura tudo até o próximo marcador de campo conhecido
+// ou o fim da fala. Usa o texto normalizado só para achar a posição; o valor devolvido vem do texto
+// original, preservando acentos e maiúsculas.
+const FIELD_MARKERS = ['contexto', 'resposta', 'intervalo', 'sensacao', 'fome', 'nivel', 'avaliacao'];
+function captureAfterMarker(originalText, markerWord){
+  const nt = norm(originalText);
+  const others = FIELD_MARKERS.filter(w => w !== markerWord).join('|');
+  const re = new RegExp('\\b' + markerWord + '\\b\\s*:?\\s*(.*?)(?=\\s*\\b(?:' + others + ')\\b|$)', 'i');
+  const m = nt.match(re);
+  if(!m || !m[1].trim()) return null;
+  const groupStart = m.index + (m[0].length - m[1].length);
+  const groupEnd = groupStart + m[1].length;
+  const captured = originalText.slice(groupStart, groupEnd).trim();
+  return captured || null;
+}
+
+function findInterval(fullText, sentences, exclude){
+  const nf = norm(fullText);
+  // 1) número em dígito ("15 minutos")
+  let m = nf.match(/\b\d+\s*(minutos?|min|horas?|h)\b/);
+  // 2) número por extenso ("quinze minutos", "meia hora")
+  if(!m){
+    const wordMatch = findIntervalWordMatch(nf);
+    if(wordMatch) m = [wordMatch];
+  }
+  if(m){
+    // Anota só o trecho do tempo (ex: "15 minutos"), não a frase inteira.
+    const sentence = sentences.find(s => norm(s).includes(m[0]) && !(exclude && exclude.has(s)))
+      || sentences.find(s => norm(s).includes(m[0]));
+    return { value: m[0], sentence: sentence || '' };
+  }
+  // 3) palavras-chave configuráveis (sem um número claro, mostra a frase como pista editável)
+  const s = findByKeywords(sentences, kwConfig.intervalo, exclude);
+  if(s) return { value: s, sentence: s };
+  // 4) plano C: qualquer frase que mencione "intervalo", "minuto(s)" ou "hora(s)"
+  const fallback = sentences.find(sent => /\b(intervalo|minuto|minutos|hora|horas)\b/.test(norm(sent)));
+  return { value: fallback || '', sentence: fallback || '' };
+}
+
+$('extractBtn').addEventListener('click', ()=>{
+  const text = $('transcript').value.trim();
+  if(!text){ toast('Nada para extrair — grave ou cole uma transcrição primeiro.'); return; }
+  const sentences = splitSentences(text);
+
+  const mentions = findFomeMentions(text);
+  const { fome1, fome2 } = assignFomeMoments(mentions);
+
+  // Se nada foi detectado por número/rótulo, tenta ao menos achar um trecho com "fome" como pista.
+  let fome1Hint = fome1.sentence;
+  if(!mentions.length){
+    const fallback = findByStem(sentences, 'fom');
+    if(fallback) fome1Hint = fallback;
+  }
+
+  const intervaloMarcado = captureAfterMarker(text, 'intervalo');
+  let intervaloRes = findInterval(text, sentences);
+  // Se a busca por número (dígito/extenso) não achou nada, usa o que foi dito depois de "intervalo".
+  if(!intervaloRes.value && intervaloMarcado) intervaloRes = { value: intervaloMarcado, sentence: '' };
+
+  const contexto = captureAfterMarker(text, 'contexto')
+    || findByKeywords(sentences, kwConfig.contexto)
+    || '';
+
+  const resposta = captureAfterMarker(text, 'resposta')
+    || findByKeywords(sentences, kwConfig.resposta, new Set([contexto]));
+
+  const now = new Date();
+  now.setSeconds(0,0);
+  $('p-datetime').value = now.toISOString().slice(0,16);
+  $('p-fome1').value = fome1.level;
+  $('p-fome1-hint').textContent = fome1Hint ? '"' + fome1Hint + '"' : 'Nenhum nível detectado — selecione manualmente.';
+  $('p-fome2').value = fome2.level;
+  $('p-fome2-hint').textContent = fome2.sentence ? '"' + fome2.sentence + '"' : (mentions.length > 1 ? '' : 'Nenhuma 2ª avaliação detectada — selecione manualmente.');
+  $('p-intervalo').value = intervaloRes.value;
+  $('p-contexto').value = contexto;
+  $('p-resposta').value = resposta;
+  $('previewCard').dataset.transcript = text;
+
+  $('previewCard').style.display = 'block';
+  $('previewCard').scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+$('discardRowBtn').addEventListener('click', ()=>{
+  $('previewCard').style.display = 'none';
+});
+
+$('saveRowBtn').addEventListener('click', async ()=>{
+  const level1 = $('p-fome1').value;
+  const level2 = $('p-fome2').value;
+  const fomeDisplay1 = level1 !== '' ? `${level1} — ${fomeScale[Number(level1)]}` : '';
+  const fomeDisplay2 = level2 !== '' ? `${level2} — ${fomeScale[Number(level2)]}` : '';
+  const row = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+    datetime: $('p-datetime').value,
+    fomeLevel1: level1,
+    fome1: fomeDisplay1,
+    fomeLevel2: level2,
+    fome2: fomeDisplay2,
+    intervalo: $('p-intervalo').value.trim(),
+    contexto: $('p-contexto').value.trim(),
+    resposta: $('p-resposta').value.trim(),
+    transcricao: $('previewCard').dataset.transcript || ''
+  };
+  entries.unshift(row);
+  await saveEntries();
+  renderTable();
+  $('previewCard').style.display = 'none';
+  $('transcript').value = '';
+  $('fileDrop').textContent = 'Toque para selecionar um arquivo de áudio';
+  $('audioPlayer').style.display = 'none';
+  toast('Registro salvo na planilha.');
+});
+
+// ---------- table ----------
+function fmtDate(iso){
+  if(!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+}
+function esc(s){
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+const FOME_COLORS = ['#DCEEE3','#E4EFC9','#F3E7B8','#F0D2A0','#F0BB9C','#F0A8A0'];
+function fomeStyle(level){
+  if(level === '' || level === undefined || level === null) return '';
+  const c = FOME_COLORS[Number(level)];
+  return c ? `background:${c};border-color:transparent;` : '';
+}
+function renderTable(filter=''){
+  const wrap = $('tableWrap');
+  const summary = $('tableSummary');
+  const f = filter.trim().toLowerCase();
+  const rows = entries.filter(r => !f || Object.values(r).join(' ').toLowerCase().includes(f));
+
+  const avgLevels = entries
+    .map(r => Number(r.fomeLevel1))
+    .filter(n => Number.isFinite(n));
+  const avg = avgLevels.length ? (avgLevels.reduce((a,b)=>a+b,0)/avgLevels.length).toFixed(1) : '—';
+  const latest = entries.length ? fmtDate(entries[0].datetime) : '—';
+  summary.innerHTML = `
+    <div class="summary-card"><span class="summary-label">Registros</span><span class="summary-value">${entries.length}</span></div>
+    <div class="summary-card"><span class="summary-label">Média de fome</span><span class="summary-value">${avg}</span></div>
+    <div class="summary-card"><span class="summary-label">Último registro</span><span class="summary-value">${esc(latest)}</span></div>`;
+
+  if(!rows.length){
+    wrap.innerHTML = `<div class="empty-state">${entries.length ? 'Nenhum registro encontrado para essa busca.' : 'Nenhum registro ainda. Extraia dados de uma transcrição e salve para começar.'}</div>`;
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>Data/hora</th><th>Fome (antes)</th><th>Intervalo</th><th>Fome (depois)</th><th>Contexto</th><th>Resposta</th><th></th>
+  </tr></thead><tbody>`;
+
+  for(const r of rows){
+    html += `<tr>
+      <td class="datetime">${fmtDate(r.datetime)}</td>
+      <td>${r.fome1 ? `<span class="fome-tag" style="${fomeStyle(r.fomeLevel1)}">${esc(r.fome1)}</span>` : '—'}</td>
+      <td>${esc(r.intervalo) || '—'}</td>
+      <td>${r.fome2 ? `<span class="fome-tag" style="${fomeStyle(r.fomeLevel2)}">${esc(r.fome2)}</span>` : '—'}</td>
+      <td>${esc(r.contexto) || '—'}</td>
+      <td>${esc(r.resposta) || '—'}</td>
+      <td><div class="row-actions">
+        <button class="icon-btn" title="Excluir" data-del="${r.id}">✕</button>
+      </div></td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  wrap.innerHTML = `<div class="table-shell">${html}</div>`;
+
+  wrap.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      entries = entries.filter(r => r.id !== btn.dataset.del);
+      await saveEntries();
+      renderTable($('searchInput').value);
+    });
+  });
+}
+
+$('searchInput').addEventListener('input', (e)=> renderTable(e.target.value));
+
+$('clearAllBtn').addEventListener('click', async ()=>{
+  if(!entries.length) return;
+  if(!confirm('Apagar todos os registros da planilha? Esta ação não pode ser desfeita.')) return;
+  entries = [];
+  await saveEntries();
+  renderTable();
+  toast('Planilha limpa.');
+});
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+function crc32(strOrBytes){
+  const bytes = typeof strOrBytes === 'string' ? new TextEncoder().encode(strOrBytes) : strOrBytes;
+  let crc = 0xFFFFFFFF;
+  for(const b of bytes){
+    crc ^= b;
+    for(let k=0;k<8;k++) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function u16(n){ return new Uint8Array([n&255,(n>>>8)&255]); }
+function u32(n){ return new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]); }
+function concatBytes(...parts){
+  const total=parts.reduce((n,p)=>n+p.length,0), out=new Uint8Array(total); let o=0;
+  for(const p of parts){ out.set(p,o); o+=p.length; } return out;
+}
+function zipStore(files){
+  const enc = new TextEncoder(), local=[], central=[]; let offset=0;
+  for(const file of files){
+    const name=enc.encode(file.name), data=typeof file.data==='string'?enc.encode(file.data):file.data;
+    const crc=crc32(data), lh=concatBytes(new Uint8Array([80,75,3,4]),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),name,data);
+    local.push(lh);
+    const ch=concatBytes(new Uint8Array([80,75,1,2]),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),name);
+    central.push(ch); offset += lh.length;
+  }
+  const centralSize=central.reduce((n,p)=>n+p.length,0);
+  const end=concatBytes(new Uint8Array([80,75,5,6]),u16(0),u16(0),u16(files.length),u16(files.length),u32(centralSize),u32(offset),u16(0));
+  return new Blob([...local,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xmlEsc(v){ return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+function xlsxCell(value, ref, style=0, numeric=false){
+  if(numeric && Number.isFinite(Number(value))) return `<c r="${ref}" s="${style}"><v>${Number(value)}</v></c>`;
+  return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(value === '' || value == null ? '—' : value)}</t></is></c>`;
+}
+function colName(n){ let s=''; while(n){ const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26); } return s; }
+function exportExcel(){
+  if(!entries.length){ toast('Nada para exportar ainda.'); return; }
+  const generated = new Date().toLocaleString('pt-BR');
+  const avgLevels = entries.map(r=>Number(r.fomeLevel1)).filter(n=>Number.isFinite(n));
+  const avg = avgLevels.length ? (avgLevels.reduce((a,b)=>a+b,0)/avgLevels.length).toFixed(1) : '—';
+  const last = fmtDate(entries[0].datetime);
+  const headers=['Data e hora','Nível antes','Sensação antes','Intervalo','Nível depois','Sensação depois','Contexto','Resposta','Transcrição'];
+  const rows=[];
+  rows.push(`<row r="1"><c r="A1" s="1" t="inlineStr"><is><t>Registro por Voz</t></is></c></row>`);
+  rows.push(`<row r="2"><c r="A2" s="2" t="inlineStr"><is><t>Avaliação de sensação de fome • Exportado em ${xmlEsc(generated)}</t></is></c></row>`);
+  rows.push(`<row r="4"><c r="A4" s="3" t="inlineStr"><is><t>REGISTROS</t></is></c><c r="B4" s="4"><v>${entries.length}</v></c><c r="D4" s="3" t="inlineStr"><is><t>MÉDIA DE FOME</t></is></c><c r="E4" s="4" t="inlineStr"><is><t>${xmlEsc(avg)}</t></is></c><c r="G4" s="3" t="inlineStr"><is><t>ÚLTIMO REGISTRO</t></is></c><c r="H4" s="5" t="inlineStr"><is><t>${xmlEsc(last)}</t></is></c></row>`);
+  rows.push(`<row r="6">${headers.map((h,i)=>xlsxCell(h,`${colName(i+1)}6`,6)).join('')}</row>`);
+  entries.forEach((r,idx)=>{
+    const rr=idx+7;
+    const vals=[fmtDate(r.datetime),r.fomeLevel1,r.fome1,r.intervalo,r.fomeLevel2,r.fome2,r.contexto,r.resposta,r.transcricao];
+    rows.push(`<row r="${rr}">${vals.map((v,i)=>xlsxCell(v,`${colName(i+1)}${rr}`, i===1||i===4?7:((idx%2)?8:9), i===1||i===4)).join('')}</row>`);
+  });
+  const lastRow=entries.length+6;
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A7" sqref="A7"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="19" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="13" customWidth="1"/><col min="6" max="6" width="24" customWidth="1"/><col min="7" max="8" width="24" customWidth="1"/><col min="9" max="9" width="55" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData><autoFilter ref="A6:I${lastRow}"/><mergeCells count="2"><mergeCell ref="A1:I1"/><mergeCell ref="A2:I2"/></mergeCells></worksheet>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Aptos"/></font><font><b/><sz val="20"/><color rgb="FFFFFFFF"/><name val="Aptos Display"/></font><font><sz val="10"/><color rgb="FF5B6C66"/><name val="Aptos"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF274E43"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF2EE"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7FAF8"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCEEE3"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="3"><border/><border><bottom style="thin"><color rgb="FFD8DED9"/></bottom></border><border><bottom style="medium"><color rgb="FF274E43"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleMedium9"/><cellXfs count="10"><xf numFmtId="0" fontId="1" fillId="2" borderId="2" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0"/><xf numFmtId="0" fontId="0" fillId="3" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="4" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="4" borderId="1"/><xf numFmtId="0" fontId="0" fillId="2" borderId="2" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="6" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="4" borderId="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs></styleSheet>`;
+  const contentTypes=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Registros" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const wbRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const blob=zipStore([{name:'[Content_Types].xml',data:contentTypes},{name:'_rels/.rels',data:rels},{name:'xl/workbook.xml',data:wb},{name:'xl/_rels/workbook.xml.rels',data:wbRels},{name:'xl/worksheets/sheet1.xml',data:sheet},{name:'xl/styles.xml',data:styles}]);
+  downloadBlob(blob,'registro-por-voz-relatorio.xlsx');
+  toast('Excel moderno exportado com sucesso.');
+}
+
+$('exportExcelBtn').addEventListener('click', exportExcel);
+
+$('exportBtn').addEventListener('click', ()=>{
+  if(!entries.length){ toast('Nada para exportar ainda.'); return; }
+  const headers = ['Data e hora','Nível antes','Sensação antes','Intervalo','Nível depois','Sensação depois','Contexto','Resposta','Transcrição'];
+  const csvRows = [headers.join(';')];
+  for(const r of entries){
+    const line = [fmtDate(r.datetime), r.fomeLevel1, r.fome1, r.intervalo, r.fomeLevel2, r.fome2, r.contexto, r.resposta, r.transcricao]
+      .map(v => '"' + String(v||'').replace(/"/g,'""') + '"');
+    csvRows.push(line.join(';'));
+  }
+  downloadBlob(new Blob(['\uFEFF' + csvRows.join('\n')], {type:'text/csv;charset=utf-8;'}), 'registro-por-voz.csv');
+  toast('CSV exportado.');
+});
+
+// ---------- init ----------
+(async function init(){
+  await loadConfig();
+  await loadEntries();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
